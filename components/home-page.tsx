@@ -276,6 +276,15 @@ export function HomePage({ initialItems = mediaItems }: { initialItems?: MediaIt
                 + Add
               </button>
             ) : null}
+            <a
+              href="https://bookmeter.com/users/1062398"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="My Bookmeter (読書メーター)"
+              className="whitespace-nowrap transition-colors hover:text-ink"
+            >
+              Bookmeter
+            </a>
             <Link
               aria-label="Admin"
               title="Admin"
