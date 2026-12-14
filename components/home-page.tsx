@@ -3,6 +3,7 @@
 import { activePlanIds, groupPlans, type Plan } from "@/lib/plans";
 import { PlanBundle } from "./plan-bundle";
 import { recordYears, withViewings } from "@/lib/viewings";
+import { itemShelfYear } from "@/lib/shelf-year";
 import type { ContentExperience } from "@/lib/types";
 import { DefaultCover } from "./default-cover";
 import { withLiveProgress } from "@/lib/progress";
@@ -236,12 +237,11 @@ export function HomePage({ initialItems = mediaItems }: { initialItems?: MediaIt
   );
   const shelfItems = useMemo(() => {
     const currentIds = new Set(currentItems.map((item) => item.id));
-    const shelfHomeIds = new Set(shelfHomeItems.map((item) => item.id));
     return liveItems
+      // Every year stays on the shelf; the year menu picks which one is shown (this year by default).
       .filter((item) => !currentIds.has(item.id) && !inActivePlan.has(item.id))
-      .filter((item) => item.type === "book" || item.type === "writing" || shelfHomeIds.has(item.id))
       .sort(sortHomeItems);
-  }, [currentItems, liveItems, shelfHomeItems, inActivePlan]);
+  }, [currentItems, liveItems, inActivePlan]);
   const matrixItems = useMemo(
     () => liveItems.filter(belongsInActiveYear).sort(sortHomeItems),
     [liveItems],
@@ -548,21 +548,29 @@ function ShelfView({
         (orderIndex.get(b.id) ?? Number.MAX_SAFE_INTEGER);
     });
   }, [bookOrder, initialBooks]);
+  const currentYear = String(activeYear);
   const shelfYears = useMemo(
     () =>
-      [...new Set(shelfItems.filter((item) => item.type !== "writing").flatMap(recordYears))].sort(
+      [...new Set([currentYear, ...shelfItems.filter((item) => item.type !== "writing").flatMap(recordYears)])].sort(
         (a, b) => Number(b) - Number(a),
       ),
-    [shelfItems],
+    [shelfItems, currentYear],
   );
-  const [shelfYear, setShelfYear] = useState("all");
+  // The shelf opens on this year; earlier years (the 2026 archive) are in the year menu.
+  const [shelfYear, setShelfYear] = useState(currentYear);
   // A newly added record goes under this year — never leave it hidden behind an older year filter.
   useEffect(() => {
-    if (reveal) setShelfYear("all");
-  }, [reveal]);
+    if (reveal) setShelfYear(currentYear);
+  }, [reveal, currentYear]);
   useEffect(() => {
-    if (shelfYear !== "all" && !shelfYears.includes(shelfYear)) setShelfYear("all");
-  }, [shelfYear, shelfYears]);
+    if (shelfYear !== "all" && !shelfYears.includes(shelfYear)) setShelfYear(currentYear);
+  }, [shelfYear, shelfYears, currentYear]);
+  const shelfYearEmpty = useMemo(
+    () =>
+      shelfYear !== "all" &&
+      !shelfItems.some((item) => item.type !== "writing" && recordYears(item).includes(shelfYear)),
+    [shelfItems, shelfYear],
+  );
   const writings = useMemo(
     () =>
       shelfItems
@@ -614,9 +622,14 @@ function ShelfView({
   return (
     <>
     <div className="shelf-toolbar mx-auto mt-10 flex max-w-5xl items-center justify-end gap-4 text-[14px] text-muted">
-      {shelfYears.length > 1 ? (
-        <YearSelect label="Filter the shelf by year" years={shelfYears} value={shelfYear} onChange={setShelfYear} className="mr-auto" />
-      ) : null}
+      <span className="mr-auto flex flex-wrap items-center gap-3">
+        <YearSelect label="Filter the shelf by year" years={shelfYears} value={shelfYear} onChange={setShelfYear} />
+        {shelfYearEmpty && shelfYear === currentYear ? (
+          <span className="text-[13px] text-muted">
+            A fresh shelf for {currentYear}. Earlier years are in the year menu.
+          </span>
+        ) : null}
+      </span>
       <span className="sr-only">Shelf style</span>
       {(["flat", "pixel"] as const).map((style) => (
         <button
@@ -1182,7 +1195,7 @@ function MatrixView({
       <p className="py-8 text-center text-sm text-muted">
         {normalizedQuery
           ? `${filteredItems.length} of ${items.length} records shown.`
-          : "Older records live in Archive by year."}
+          : "Earlier years are in the Shelf view's year menu."}
       </p>
     </section>
   );
@@ -1232,9 +1245,7 @@ function bookShelfYear(item: MediaItem) {
 }
 
 function bookShelfYearNumber(item: MediaItem) {
-  const value = item.finishedAt ?? item.updatedAt;
-  const year = new Date(value).getUTCFullYear();
-  return Number.isFinite(year) ? year : 0;
+  return itemShelfYear(item);
 }
 
 

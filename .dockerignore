@@ -10,3 +10,4 @@ imports
 concepts
 *.tsbuildinfo
 *.command
+backups

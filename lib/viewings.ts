@@ -1,5 +1,6 @@
 import type { ContentExperience } from "./types";
 import type { MediaItem } from "./sample-data";
+import { itemShelfYear, shelfYearFor } from "./shelf-year";
 
 /** Every date this record was finished (each read / watch / play), oldest first. */
 export function finishDates(item: MediaItem): string[] {
@@ -15,8 +16,13 @@ function year(value: string) {
 /** Years this record belongs to: every year it was finished in, or its single entry year otherwise. */
 export function recordYears(item: MediaItem): string[] {
   const dates = item.status === "finished" || item.viewings?.length ? finishDates(item) : [];
-  if (dates.length) return [...new Set(dates.map(year))];
-  return [year(item.finishedAt ?? item.publishedAt ?? item.updatedAt)];
+  if (item.type === "writing") {
+    if (dates.length) return [...new Set(dates.map(year))];
+    return [year(item.finishedAt ?? item.publishedAt ?? item.updatedAt)];
+  }
+  // Books, films and games go by shelf year (2026 archive; from 2026-12-14 on counts as 2027).
+  if (dates.length) return [...new Set(dates.map((date) => String(shelfYearFor(date))))];
+  return [String(itemShelfYear(item))];
 }
 
 /** Attach finish dates from the experiences table (rewatches) to each record. */

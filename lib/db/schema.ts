@@ -39,6 +39,8 @@ export const media = pgTable("media", {
   updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
     .notNull()
     .defaultNow(),
+  // Default is public.shelf_year_for(now()), set by scripts/add-shelf-year.sql.
+  shelfYear: integer("shelf_year"),
   pageCount: integer("page_count"),
   progressPercent: integer("progress_percent"),
   targetFinishAt: timestamp("target_finish_at", { withTimezone: true, mode: "string" }),

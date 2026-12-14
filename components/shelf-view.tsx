@@ -1,5 +1,6 @@
 "use client";
 
+import { itemShelfYear } from "@/lib/shelf-year";
 import { useMemo } from "react";
 import type { MediaItem, MediaType } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
@@ -184,7 +185,7 @@ function captionStatus(item: MediaItem) {
   }
   if (item.status === "planned") return "Up next";
   if (item.status === "dropped") return "Set aside";
-  return item.type === "book" ? new Date(entryDate(item)).getUTCFullYear().toString() : kindLabel(item);
+  return item.type === "book" ? String(itemShelfYear(item)) : kindLabel(item);
 }
 
 function originFrom(element: HTMLElement): DetailOrigin {

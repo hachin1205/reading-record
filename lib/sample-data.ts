@@ -1,3 +1,5 @@
+import { currentShelfYear, itemShelfYear } from "./shelf-year";
+
 export type MediaType = "book" | "video" | "game" | "writing";
 export type MediaStatus = "planned" | "in_progress" | "finished" | "dropped";
 export type VideoSubtype = "movie" | "anime" | "j_drama" | "k_drama" | "us_tv" | "documentary";
@@ -17,6 +19,8 @@ export type MediaItem = {
   finishedAt?: string;
   publishedAt?: string;
   updatedAt: string;
+  /** Which year's shelf this record sits on (set by the database; see lib/shelf-year.ts). */
+  shelfYear?: number;
   pageCount?: number;
   progressPercent?: number;
   /** Expected finish date: progress grows on its own toward 100% by then. */
@@ -448,11 +452,10 @@ for (let index = 0; index < 42; index += 1) {
   });
 }
 
-export const activeYear = 2026;
+export const activeYear = currentShelfYear();
 
 function belongsToActiveYear(item: MediaItem) {
-  const shelfDate = item.finishedAt ?? item.updatedAt;
-  return new Date(shelfDate).getUTCFullYear() === activeYear;
+  return itemShelfYear(item) === activeYear;
 }
 
 export function belongsOnHome(item: MediaItem) {
@@ -460,7 +463,7 @@ export function belongsOnHome(item: MediaItem) {
 }
 
 export function belongsInActiveYear(item: MediaItem) {
-  return item.status === "in_progress" || item.featured || belongsToActiveYear(item);
+  return belongsToActiveYear(item);
 }
 
 export function isCurrent(item: MediaItem) {

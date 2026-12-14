@@ -15,6 +15,7 @@ type DatabaseMedia = {
   finished_at: string | null;
   published_at: string | null;
   updated_at: string;
+  shelf_year?: number | null;
   page_count: number | null;
   progress_percent: number | null;
   target_finish_at?: string | null;
@@ -75,6 +76,7 @@ function fromDatabaseMedia(row: DatabaseMedia): MediaItem {
     finishedAt: row.finished_at,
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
+    shelfYear: row.shelf_year,
     pageCount: row.page_count,
     progressPercent: row.progress_percent,
     targetFinishAt: row.target_finish_at ?? undefined,
