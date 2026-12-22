@@ -1,0 +1,19 @@
+# /srv/book/compose.yml on the Oracle VPS (copied there by deploy-vps.command)
+services:
+  book:
+    image: reading-record-vps:latest
+    pull_policy: never                  # built on the Mac mini and sent over; never built here
+    container_name: book
+    restart: unless-stopped
+    mem_limit: 300m
+    memswap_limit: 600m
+    networks: [web]                     # Caddy reaches it as book:3000; no public port
+    env_file: .env                      # secrets live only here, chmod 600
+    environment:
+      SEED_SAMPLE_DATA: "false"
+      ADMIN_AUTH_DISABLED: "false"
+      NODE_OPTIONS: --max-old-space-size=200
+
+networks:
+  web:
+    external: true
